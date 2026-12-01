@@ -282,7 +282,7 @@ def makeTextCatchExcel(list_rows: list):
     ws = wb.active
     ws.title = '수신메시지'
 
-    headers = ['ID', '구분', '발신번호', '수신번호', '메시지 내용', '수신 시간', '기준일', 'gift_yn(대상)', 'use_yn(상태)']
+    headers = ['ID', '구분', '발신번호', '수신번호', '메시지 내용', '바코드', '수신 시간', '기준일', 'gift_yn(대상)', 'use_yn(상태)']
     ws.append(headers)
 
     # 헤더 스타일
@@ -295,7 +295,7 @@ def makeTextCatchExcel(list_rows: list):
         cell.border = Border(*[Side(style='thin', color='DDDDDD')] * 4)
 
     # 컬럼 너비
-    for col, width in zip('ABCDEFGHI', [8, 8, 16, 18, 60, 20, 12, 14, 14]):
+    for col, width in zip('ABCDEFGHIJ', [8, 8, 16, 18, 60, 24, 20, 12, 14, 14]):
         ws.column_dimensions[col].width = width
 
     ws.freeze_panes = 'A2'
@@ -308,10 +308,13 @@ def makeTextCatchExcel(list_rows: list):
         ws.cell(row=idx, column=3, value=row.get('sender'))
         ws.cell(row=idx, column=4, value=row.get('receiver'))
         ws.cell(row=idx, column=5, value=row.get('message_body'))
-        ws.cell(row=idx, column=6, value=str(row.get('received_at') or ''))
-        ws.cell(row=idx, column=7, value=row.get('base_dt'))
-        ws.cell(row=idx, column=8, value=row.get('gift_yn'))
-        ws.cell(row=idx, column=9, value=row.get('use_yn'))
+        # 바코드는 숫자로 바뀌지 않게(지수 표기·앞자리 0 사라짐 방지) 텍스트로 저장
+        barcode_cell = ws.cell(row=idx, column=6, value=str(row['barcode']) if row.get('barcode') else None)
+        barcode_cell.number_format = '@'
+        ws.cell(row=idx, column=7, value=str(row.get('received_at') or ''))
+        ws.cell(row=idx, column=8, value=row.get('base_dt'))
+        ws.cell(row=idx, column=9, value=row.get('gift_yn'))
+        ws.cell(row=idx, column=10, value=row.get('use_yn'))
 
         for col_idx in range(1, len(headers) + 1):
             cell = ws.cell(row=idx, column=col_idx)
