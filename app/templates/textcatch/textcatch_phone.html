@@ -1,5 +1,24 @@
 {% extends "base.html" %}
 
+{# 명의자·계정 정보 입력 칸 1개 (등록 폼 / 목록 상세 행 공용). *_conn_yn 은 Y/N 선택 #}
+{% macro extra_input(col, label, max_len, value='', form_id=None, id_prefix='') -%}
+<div class="ex-field">
+    <label{% if id_prefix %} for="{{ id_prefix }}{{ col }}"{% endif %}>{{ label }}</label>
+    {% if col.endswith('_conn_yn') %}
+    <select name="{{ col }}"{% if id_prefix %} id="{{ id_prefix }}{{ col }}"{% endif %}{% if form_id %} form="{{ form_id }}"{% endif %}
+            class="{{ 'yn-y' if value == 'Y' else ('yn-n' if value == 'N' else '') }}">
+        <option value="" {{ 'selected' if value not in ('Y', 'N') else '' }}>-</option>
+        <option value="Y" {{ 'selected' if value == 'Y' else '' }}>Y (연동)</option>
+        <option value="N" {{ 'selected' if value == 'N' else '' }}>N</option>
+    </select>
+    {% else %}
+    <input type="{{ 'email' if col == 'email' else 'text' }}" name="{{ col }}" value="{{ value or '' }}" maxlength="{{ max_len }}"
+           {% if id_prefix %}id="{{ id_prefix }}{{ col }}" {% endif %}{% if form_id %}form="{{ form_id }}" {% endif %}
+           {% if col == 'birth_day' %}placeholder="YYYYMMDD" inputmode="numeric"{% elif col == 'sex_nm' %}list="dl-sex"{% endif %}>
+    {% endif %}
+</div>
+{%- endmacro %}
+
 {% block content %}
 <style>
     .container { max-width: 1300px; }
@@ -64,6 +83,20 @@
     .pass-ng { color: #e74c3c; }
     .created { font-size: 12px; color: #888; }
 
+    /* 명의자·계정 정보 (등록 폼 접기 영역 / 목록 상세 행) */
+    .ex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 10px; }
+    .ex-field { display: flex; flex-direction: column; gap: 3px; text-align: left; }
+    .ex-field label { font-size: 12px; color: #888; margin: 0; }
+    .ex-field input, .ex-field select { width: 100%; min-width: 0; }
+    .ex-field select.yn-y { color: #27ae60; font-weight: bold; }
+    .phone-add .add-extra { flex: 1 1 100%; }
+    .phone-add .add-extra summary { cursor: pointer; font-size: 13px; color: #555; }
+    .phone-add .add-extra .ex-grid { margin-top: 8px; }
+    .phone-table tr.extra-row td { background: #fffdf5; padding: 10px 12px; }
+    .btn-extra { border: 1px solid #ccc; border-radius: 4px; background: #fff; color: #555; cursor: pointer; padding: 7px 10px; font-size: 13px; white-space: nowrap; }
+    .btn-extra:hover, .btn-extra.open { background: #f0f0f0; }
+    .btn-extra .ex-cnt { color: #c0392b; font-weight: bold; }
+
     @media (max-width: 700px) {
         .phone-add .field { flex: 1 1 calc(50% - 4px); min-width: 0; }
         .phone-add .field input, .phone-add .field select { width: 100%; }
@@ -87,6 +120,7 @@
     {# 입력 보조 목록 (기존 값에서 선택하거나 직접 입력) #}
     <datalist id="dl-company">{% for c in companies %}<option value="{{ c }}">{% endfor %}</datalist>
     <datalist id="dl-pass">{% for p in pass_flags %}<option value="{{ p }}">{% endfor %}</datalist>
+    <datalist id="dl-sex"><option value="남"><option value="여"></datalist>
 
     <!-- 등록 -->
     <form class="phone-add" method="POST" action="{{ url_for('textCatch.phoneAdd') }}">
@@ -124,11 +158,17 @@
             <input type="text" id="add-notes" name="notes" maxlength="256">
         </div>
         <button type="submit" class="btn-add">등록</button>
+        <details class="add-extra">
+            <summary>명의자·계정 정보 (이름, 생년월일, SNS 계정 등) 입력</summary>
+            <div class="ex-grid">
+                {% for col, label, max_len in extra_fields %}{{ extra_input(col, label, max_len, '', None, 'add-') }}{% endfor %}
+            </div>
+        </details>
     </form>
 
     <!-- 검색 -->
     <form class="search-form" method="GET" action="{{ url_for('textCatch.phoneList') }}">
-        <input type="text" name="keyword" value="{{ keyword }}" placeholder="전화번호 / 그룹 / 사설번호 / 메모 검색">
+        <input type="text" name="keyword" value="{{ keyword }}" placeholder="전화번호 / 그룹 / 사설번호 / 메모 / 이름 / 이메일 검색">
         <select name="company" onchange="this.form.submit();">
             <option value="">통신사 전체</option>
             {% for c in companies %}
@@ -163,7 +203,7 @@
                 <th style="width:100px;">패스</th>
                 <th>메모</th>
                 <th style="width:100px;">등록일</th>
-                <th style="width:140px;">관리</th>
+                <th style="width:200px;">관리</th>
             </tr>
         </thead>
         <tbody>
@@ -204,6 +244,10 @@
                     <td data-label="등록일" class="created">{{ row.created_dt.strftime('%y.%m.%d') if row.created_dt else '' }}</td>
                     <td data-label="관리">
                         <div class="cell-actions">
+                            {% set ns_cnt = namespace(n=0) %}
+                            {% for col, label, max_len in extra_fields %}{% if row[col] %}{% set ns_cnt.n = ns_cnt.n + 1 %}{% endif %}{% endfor %}
+                            <button type="button" class="btn-extra" onclick="toggleExtra(this, 'ex-{{ fid }}')"
+                                    title="명의자·계정 정보">상세{% if ns_cnt.n %} <span class="ex-cnt">{{ ns_cnt.n }}</span>{% endif %} ▾</button>
                             <form id="{{ fid }}" method="POST" action="{{ url_for('textCatch.phoneUpdate') }}">
                                 <input type="hidden" name="org_receiver" value="{{ row.receiver }}">
                                 <input type="hidden" name="keyword" value="{{ keyword }}">
@@ -220,6 +264,14 @@
                         </div>
                     </td>
                 </tr>
+                {# 명의자·계정 정보 (상세 버튼으로 펼침, 입력값은 위 행의 수정 폼으로 함께 전송) #}
+                <tr id="ex-{{ fid }}" class="extra-row" hidden>
+                    <td colspan="10">
+                        <div class="ex-grid">
+                            {% for col, label, max_len in extra_fields %}{{ extra_input(col, label, max_len, row[col], fid) }}{% endfor %}
+                        </div>
+                    </td>
+                </tr>
                 {% endfor %}
             {% else %}
                 <tr><td colspan="10">등록된 번호가 없습니다.</td></tr>
@@ -231,6 +283,12 @@
 <script>
     function toggleAll(src) {
         document.querySelectorAll('.chk-row').forEach(function (c) { c.checked = src.checked; });
+    }
+    // 상세(명의자·계정 정보) 행 펼치기/접기
+    function toggleExtra(btn, rowId) {
+        var row = document.getElementById(rowId);
+        row.hidden = !row.hidden;
+        btn.classList.toggle('open', !row.hidden);
     }
     function confirmDelete() {
         var cnt = document.querySelectorAll('.chk-row:checked').length;

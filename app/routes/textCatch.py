@@ -639,6 +639,21 @@ PHONE_LABEL = {
     'group_id': '그룹', 'receiver': '전화번호', 'company': '통신사', 'custom_no': '사설번호',
     'pass_flag': '패스', 'notes': '메모',
 }
+# 명의자·계정 정보 (화면 '상세' 영역 표시 순서) : (컬럼, 라벨, 최대 길이)
+#   ※ 길이는 화면 입력 제한용 기본값 — 실제 테이블 컬럼 길이와 다르면 맞춰 주세요
+PHONE_EXTRA_FIELDS = (
+    ('name', '이름', 64), ('sex_nm', '성별', 16), ('birth_day', '생년월일', 16),
+    ('region', '지역', 64), ('job_nm', '직업', 64), ('email', '이메일', 128),
+    ('insta_id', '인스타 ID', 64), ('insta_conn_yn', '인스타 연동', 1),
+    ('google_id', '구글 ID', 128), ('google_conn_yn', '구글 연동', 1),
+    ('utube_nm', '유튜브 채널명', 128), ('utube_id', '유튜브 ID', 128), ('utube_conn_yn', '유튜브 연동', 1),
+    ('naver_id', '네이버 ID', 64), ('naver_conn_yn', '네이버 연동', 1), ('naver_blog', '네이버 블로그', 256),
+    ('kaokao_id', '카카오 ID', 64), ('kaokao_conn_yn', '카카오 연동', 1),
+)
+for _col, _label, _len in PHONE_EXTRA_FIELDS:
+    PHONE_LABEL[_col] = _label
+PHONE_YN_COLS = tuple(c for c, _, _ in PHONE_EXTRA_FIELDS if c.endswith('_conn_yn'))
+PHONE_TEXT_EXTRA = {c: n for c, _, n in PHONE_EXTRA_FIELDS if c not in PHONE_YN_COLS}
 
 
 def _readPhoneForm():
@@ -647,6 +662,7 @@ def _readPhoneForm():
     반환 : (data, 오류메시지) — 오류가 없으면 메시지는 None
     """
     data = {c: (request.form.get(c) or '').strip() for c in PHONE_MAX_LEN}
+    data.update({c: (request.form.get(c) or '').strip() for c in PHONE_TEXT_EXTRA})
     # 전화번호는 숫자만 저장 (010-1234-5678 → 01012345678)
     data['receiver'] = ''.join(ch for ch in data['receiver'] if ch.isdigit())
     main_yn = (request.form.get('main_yn') or '').strip().upper()
@@ -656,12 +672,17 @@ def _readPhoneForm():
         return data, '전화번호를 입력해 주세요.'
     if not data['group_id']:
         return data, '그룹을 입력해 주세요.'
-    for col, max_len in PHONE_MAX_LEN.items():
+    for col, max_len in {**PHONE_MAX_LEN, **PHONE_TEXT_EXTRA}.items():
         if len(data[col]) > max_len:
             return data, f'{PHONE_LABEL[col]}: {max_len}자 이하로 입력해 주세요.'
 
+    # 연동 여부(*_conn_yn) : Y / N 만, 그 외(미선택)는 NULL
+    for col in PHONE_YN_COLS:
+        yn = (request.form.get(col) or '').strip().upper()
+        data[col] = yn if yn in ('Y', 'N') else None
+
     # 빈 값은 NULL 로 저장 (pass_flag 는 테이블 기본값 '패스')
-    for col in ('company', 'custom_no', 'notes'):
+    for col in ('company', 'custom_no', 'notes', *PHONE_TEXT_EXTRA):
         data[col] = data[col] or None
     data['pass_flag'] = data['pass_flag'] or '패스'
     return data, None
@@ -682,7 +703,8 @@ def phoneList():
     phones = getPhoneList(keyword, company)
     companies, pass_flags, next_group = getPhoneCodeList()
     return render_template('textcatch/textcatch_phone.html', phones=phones, keyword=keyword, company=company,
-                           companies=companies, pass_flags=pass_flags, next_group=next_group)
+                           companies=companies, pass_flags=pass_flags, next_group=next_group,
+                           extra_fields=PHONE_EXTRA_FIELDS)
 
 
 @main_bp.route('/textcatch/phone/add', methods=['POST'])
