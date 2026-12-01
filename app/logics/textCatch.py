@@ -454,26 +454,36 @@ def deleteGiftWord(words: list) -> int:
 # ------------------------------------------------------------------
 # 수신 번호 (received_phone_list) 관리
 #   컬럼 : receiver(PK) / group_id / main_yn / company / custom_no / pass_flag / notes / created_dt
+#          + 명의자·계정 정보 (PHONE_EXTRA_COLS: name ~ email)
 #   group_id 가 같은 번호끼리 본회선(main_yn=Y) + 듀얼(N) 묶음
 # ------------------------------------------------------------------
-PHONE_COLS = ('group_id', 'receiver', 'main_yn', 'company', 'custom_no', 'pass_flag', 'notes')
+# 명의자·계정 정보 컬럼 (화면 '상세' 영역). *_conn_yn 은 연동 여부 Y/N
+PHONE_EXTRA_COLS = (
+    'name', 'sex_nm', 'birth_day', 'region', 'job_nm', 'email',
+    'insta_id', 'insta_conn_yn',
+    'google_id', 'google_conn_yn',
+    'utube_nm', 'utube_id', 'utube_conn_yn',
+    'naver_id', 'naver_conn_yn', 'naver_blog',
+    'kaokao_id', 'kaokao_conn_yn',
+)
+PHONE_COLS = ('group_id', 'receiver', 'main_yn', 'company', 'custom_no', 'pass_flag', 'notes') + PHONE_EXTRA_COLS
 
 
 def getPhoneList(keyword: str = '', company: str = ''):
     """
     수신 번호 목록 조회.
-    keyword : 전화번호 / 그룹 / 사설구분번호 / 메모 부분검색 (선택)
+    keyword : 전화번호 / 그룹 / 사설구분번호 / 메모 / 이름 / 이메일 부분검색 (선택)
     company : 통신사 일치 검색 (선택)
     """
     sql = """
-        SELECT group_id, receiver, main_yn, company, custom_no, pass_flag, notes, created_dt
+        SELECT """ + ', '.join(PHONE_COLS) + """, created_dt
         FROM received_phone_list
         WHERE 1 = 1
     """
     params = {}
     if keyword:
         sql += """ AND ( receiver LIKE :keyword OR group_id = :keyword_eq OR custom_no LIKE :keyword
-                         OR notes LIKE :keyword ) """
+                         OR notes LIKE :keyword OR name LIKE :keyword OR email LIKE :keyword ) """
         params['keyword'] = f"%{keyword}%"
         params['keyword_eq'] = keyword
     if company:
@@ -509,11 +519,10 @@ def addPhone(data: dict) -> bool:
     수신 번호 등록.
     반환 : 등록되면 True, 이미 있는 번호(PK 중복)면 False
     """
-    sql = text("""
-        INSERT IGNORE INTO received_phone_list
-              (group_id, receiver, main_yn, company, custom_no, pass_flag, notes, created_dt)
-        VALUES (:group_id, :receiver, :main_yn, :company, :custom_no, :pass_flag, :notes, NOW())
-    """)
+    sql = text(
+        "INSERT IGNORE INTO received_phone_list (" + ', '.join(PHONE_COLS) + ", created_dt) "
+        "VALUES (" + ', '.join(':' + c for c in PHONE_COLS) + ", NOW())"
+    )
     result = db.session.execute(sql, {c: data.get(c) for c in PHONE_COLS})
     db.session.commit()
     return result.rowcount > 0
@@ -527,17 +536,10 @@ def updatePhone(org_receiver: str, data: dict) -> str:
     if data['receiver'] != org_receiver and _phoneExists(data['receiver']):
         return 'dup'
 
-    sql = text("""
-        UPDATE received_phone_list
-        SET group_id  = :group_id
-          , receiver  = :receiver
-          , main_yn   = :main_yn
-          , company   = :company
-          , custom_no = :custom_no
-          , pass_flag = :pass_flag
-          , notes     = :notes
-        WHERE receiver = :org_receiver
-    """)
+    sql = text(
+        "UPDATE received_phone_list SET " + ', '.join(f'{c} = :{c}' for c in PHONE_COLS) +
+        " WHERE receiver = :org_receiver"
+    )
     params = {c: data.get(c) for c in PHONE_COLS}
     params['org_receiver'] = org_receiver
     result = db.session.execute(sql, params)
