@@ -16,6 +16,18 @@ function isTextcatchUrl(url) {
     }
 }
 
+// 📷 버튼을 넣지 않을 자체 화면 (텍스트 캐치 사이트의 이 경로들)
+const NO_BUTTON_PATHS = ['/marco_phone'];
+
+function isNoButtonPage(url) {
+    try {
+        const u = new URL(url);
+        return isTextcatchUrl(url) && NO_BUTTON_PATHS.some(p => u.pathname === p || u.pathname.startsWith(p + '/'));
+    } catch (e) {
+        return false;
+    }
+}
+
 // 텍스트 캐치 화면이 연 새 창이면 그 텍스트 캐치 탭을, 아니면 null
 async function getTextcatchOpener(tab) {
     if (!tab || tab.openerTabId === undefined) return null;
@@ -100,6 +112,7 @@ chrome.commands.onCommand.addListener(async (command, tab) => {
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
     if (changeInfo.status !== 'complete' || !tab.url || !tab.url.startsWith('http')) return;
     if (!(await getTextcatchOpener(tab))) return;
+    if (isNoButtonPage(tab.url)) return;   // 메뉴에서 새 탭으로 여는 자체 화면(/marco_phone 등)은 제외
     try {
         await chrome.scripting.executeScript({ target: { tabId }, files: ['popup_button.js'] });
     } catch (e) {
