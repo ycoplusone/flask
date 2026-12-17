@@ -118,6 +118,9 @@ def create_app():
     from .routes.pickle_detail import pickle_detail_bp
     app.register_blueprint(pickle_detail_bp) # 피클상세 (marco_detail + marco_info)
 
+    from .routes.marco_stats import marco_stats_bp
+    app.register_blueprint(marco_stats_bp) # 캐치통계 (received_messages 기프티콘 대상 번호별 집계, 로그인 필요)
+
     # routes - end
 
 

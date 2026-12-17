@@ -2,7 +2,8 @@
 <nav class="nav-menu">
 <div class="nav-links">
 	<a href="/" 		class="{{ 'active' if request.path == '/' 	else '' }}"><span class="icon">🏠</span><span class="nav-label">홈</span></a>
-	<a href="/textcatch" 	class="{{ 'active' if request.path == '/textcatch' else '' }}"><span class="icon">💬</span><span class="nav-label">텍스트 캐치</span></a>			
+	<a href="/textcatch" 	class="{{ 'active' if request.path == '/textcatch' else '' }}"><span class="icon">💬</span><span class="nav-label">텍스트 캐치</span></a>
+	<a href="/marco_stats" 	class="{{ 'active' if request.path == '/marco_stats' else '' }}"><span class="icon">📊</span><span class="nav-label">캐치통계</span></a>			
 	<!--a href="/nicon_sales" 		class="{{ 'active' if request.path == '/nicon_sales' 	else '' }}"><span class="icon">✨</span><span class="nav-label">니콘 현황</span></a-->	
 	<a href="/textcatch/gift_word" 	class="{{ 'active' if request.path == '/textcatch/gift_word' else '' }}"><span class="icon">🎁</span><span class="nav-label">상품권 단어</span></a>
 	<a href="/textcatch/phone" 	class="{{ 'active' if request.path == '/textcatch/phone' else '' }}"><span class="icon">📱</span><span class="nav-label">번호관리</span></a>
