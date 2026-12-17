@@ -12,11 +12,10 @@ from app import db
 def getMarcoStats(start_dt: str, end_dt: str):
     """
     start_dt / end_dt : 조회 기준일(base_dt, YYYYMMDD) 범위
-    반환: [{custom_no, phone_number, cnt, day_cnt, d_avg_cnt}, ...] (건수 많은 순)
+    반환: [{group_id, main_yn, custom_no, phone_number, cnt, day_cnt, d_avg_cnt}, ...] (그룹, 본회선 먼저, 고객번호, 전화번호 순)
     """
     sql = """
-        SELECT b.custom_no
-             , SUBSTR(a.receiver, -8)                               AS phone_number
+        SELECT b.group_id, b.main_yn, b.custom_no , substr(a.receiver,-8) phone_number 
              , COUNT(1)                                             AS cnt
              , COUNT(DISTINCT a.base_dt)                            AS day_cnt
              , ROUND(COUNT(1) / COUNT(DISTINCT a.base_dt), 0)       AS d_avg_cnt
@@ -25,8 +24,8 @@ def getMarcoStats(start_dt: str, end_dt: str):
           ON (SUBSTR(a.receiver, -8) = SUBSTR(b.receiver, -8))
         WHERE a.gift_yn = 'Y'
           AND a.base_dt BETWEEN :start_dt AND :end_dt
-        GROUP BY b.custom_no, SUBSTR(a.receiver, -8)
-        ORDER BY cnt DESC, b.custom_no, phone_number
+        group by b.group_id , b.main_yn , b.custom_no , substr(a.receiver,-8)
+        order by 1,2 desc,3,4
     """
     result = db.session.execute(text(sql), {'start_dt': start_dt, 'end_dt': end_dt})
     rows = [dict(r) for r in result.mappings()]
