@@ -146,6 +146,7 @@ def get_received_info():
     		group by device_id     		) b on (a.device_id  = b.device_id)
     left outer join received_app_info c on ( substr(a.receiver,-8) = substr(c.receiver,-8) )
     where a.receiver not in ( select receiver from received_except ) # 제외 전화번호 등록 테이블
+    and substr(a.receiver,-8)  in (select distinct substr(receiver,-8) from received_accept )
     order by 1 desc,2,3 ,4    
     """)
     result = db.session.execute(sql)
