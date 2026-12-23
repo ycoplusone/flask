@@ -128,7 +128,7 @@ def getTextCatchList(start_dt: str, end_dt: str, sender: str = '', receiver: str
     keyword           : 메시지 내용 또는 바코드 부분검색 (선택)
     msg_type          : 'MMS' 이미지 첨부 건 / 'SMS' 이미지 없는 건 / '' 전체 (선택)
     gift_yn           : 기프티콘여부 'A' 미확인 / 'N' 아님 / 'Y' 대상 / '' 전체 (선택)
-    use_yn            : 상태 'Y' 사용 / 'N' 삭제 / 'A' 확인 / '' 전체 (기본 'Y')
+    use_yn            : 상태 'Y' 사용 / 'N' 삭제 / 'A' 확인 / 'ALL'·'' 전체 (기본 'Y')
     """
     sql = """
         SELECT a.id

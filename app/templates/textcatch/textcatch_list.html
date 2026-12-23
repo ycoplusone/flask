@@ -538,6 +538,7 @@
         <div class="field">
             <label for="use_yn">상태</label>
             <select id="use_yn" name="use_yn">
+                <option value="ALL" {{ 'selected' if use_yn == 'ALL' else '' }}>전체</option>
                 <option value="Y" {{ 'selected' if use_yn == 'Y' else '' }}>Y(사용)</option>
                 <option value="N" {{ 'selected' if use_yn == 'N' else '' }}>N(삭제)</option>
                 <option value="A" {{ 'selected' if use_yn == 'A' else '' }}>A(확인)</option>
