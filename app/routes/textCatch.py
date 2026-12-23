@@ -345,9 +345,10 @@ def _getSearchArgs():
     gift_yn = (request.args.get('gift_yn') or '').strip().upper()
     if gift_yn not in ('A', 'N', 'Y'):
         gift_yn = ''
-    # 상태: Y 사용 / N 삭제 / A 확인 중 하나 (전체 없음, 값이 없거나 잘못되면 'Y')
+    # 상태: Y 사용 / N 삭제 / A 확인 / ALL 전체 (값이 없거나 잘못되면 'Y')
+    #   ALL 은 조회 조건 없음 (getTextCatchList 는 Y/N/A 외 값이면 상태 조건을 걸지 않음)
     use_yn = (request.args.get('use_yn') or '').strip().upper()
-    if use_yn not in ('A', 'N', 'Y'):
+    if use_yn not in ('A', 'N', 'Y', 'ALL'):
         use_yn = 'Y'
 
     # 시작일이 종료일보다 크면 서로 교환
