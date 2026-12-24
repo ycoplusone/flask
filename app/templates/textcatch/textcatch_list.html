@@ -345,6 +345,8 @@
     }
     .cap-sel[hidden] { display: none; }
     .msg-table td.barcode { font-family: monospace; font-size: 13px; word-break: break-all; }
+    .msg-table td.auth-code { font-family: monospace; font-size: 13px; word-break: break-all; }
+    .auth-code .btn-url { margin-top: 4px; }
     .gift-y { color: #27ae60; font-weight: bold; }
     .gift-n { color: #e74c3c; font-weight: bold; }
     .gift-a { color: #999; }
@@ -603,6 +605,7 @@
             <col>
             <col style="width: 110px;">
             <col style="width: 140px;">  {# 바코드 (기프티콘 Code128 12~16자리) #}
+            <col style="width: 90px;">  {# 인증 (인증번호 + 복사 버튼) #}
             <col style="width: 90px;">  {# 수신 시간 (yy.MM.dd / HH:mm / (지연분) 세 줄), 지연시간 컬럼은 여기로 합침 #}
             <col style="width: 90px;">
             <col style="width: 90px;">  {# 상태 #}
@@ -616,6 +619,7 @@
                 <th>메시지 내용</th>
                 <th>첨부 이미지</th>
                 <th>바코드</th>
+                <th>인증</th>
                 <th>수신 시간</th>
                 <th>대상</th>
                 <th>상태</th>
@@ -666,6 +670,13 @@
                     <td data-label="바코드" class="barcode">
                         {% for code in (row.barcode or '').split(',') if code %}<div>{{ code }}</div>{% else %}-{% endfor %}
                     </td>
+                    {# 인증번호: 값이 있으면 번호 + 복사 버튼, 없으면 빈칸 #}
+                    <td data-label="인증" class="auth-code">
+                        {% if row.auth_code %}
+                        <div>{{ row.auth_code }}</div>
+                        <button type="button" class="btn-url js-copy-auth" data-code="{{ row.auth_code }}" title="인증번호 복사">📋</button>
+                        {% endif %}
+                    </td>
                     <td data-label="수신 시간">{% if row.received_at %}{{ row.received_at.strftime('%y.%m.%d') }}<br>{{ row.received_at.strftime('%H:%M') }}{% else %}-{% endif %}
                         {% if row.dely_tm is not none %}<div class="dely-tm{{ ' is-late' if row.dely_tm > 0 else '' }}">({{ row.dely_tm }}분)</div>{% endif %}
                     </td>
@@ -689,7 +700,7 @@
                 </tr>
                 {% endfor %}
             {% else %}
-                <tr><td colspan="10" class="no-data">조회된 수신 메시지가 없습니다.</td></tr>
+                <tr><td colspan="11" class="no-data">조회된 수신 메시지가 없습니다.</td></tr>
             {% endif %}
         </tbody>
     </table>
@@ -972,6 +983,21 @@ document.querySelectorAll('.js-open-url').forEach(btn => {
         const phone = btn.dataset.phone;
         copyText(phone).then(ok => notifyCopied(ok, phone, btn));
         urlPanel.open(btn.dataset.url, phone);
+    });
+});
+// 인증번호 복사 버튼
+document.querySelectorAll('.js-copy-auth').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const code = btn.dataset.code;
+        copyText(code).then(ok => {
+            if (ok) {
+                btn.classList.add('is-copied');
+                setTimeout(() => btn.classList.remove('is-copied'), 1500);
+                showToast(`인증번호 ${code} 복사됨`);
+            } else {
+                prompt('인증번호를 복사하세요 (Ctrl+C)', code);
+            }
+        });
     });
 });
 // 첨부 이미지: 새 탭 대신 오른쪽 패널에 표시 (같은 서버 이미지라 iframe 으로 바로 보임, 📷 캡쳐도 그대로 사용)
