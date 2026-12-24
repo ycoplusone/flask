@@ -147,6 +147,7 @@ def getTextCatchList(start_dt: str, end_dt: str, sender: str = '', receiver: str
              , b.phone_numbers
              , COALESCE(a.use_yn, 'Y') AS use_yn
              , a.barcode
+             , case when a.message_body like '%인증%' then REGEXP_SUBSTR(  a.message_body, '[0-9]{4,}') else '' end AS auth_code
         FROM received_messages a
         left outer join (  -- 본회선/듀얼 전번호 출력
 	        select substr( trim(z.receiver) ,-8) receiver , z.main_yn 
